@@ -1,4 +1,123 @@
-WinterWelVaart P+R Monitor
-Laatste update: ...
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>WinterWelVaart P+R Monitor</title>
 
-P+R	Vrije plaatsen
+<style>
+body{
+    font-family: Arial, sans-serif;
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:10px;
+}
+
+.green{
+    background:#d4edda;
+}
+
+.orange{
+    background:#fff3cd;
+}
+
+.red{
+    background:#f8d7da;
+}
+</style>
+</head>
+
+<body>
+
+<h1>WinterWelVaart P+R Monitor</h1>
+
+<p>Laatst bijgewerkt: <span id="update">...</span></p>
+
+<table>
+<thead>
+<tr>
+<th>P+R</th>
+<th>Vrije plaatsen</th>
+<th>Capaciteit</th>
+</tr>
+</thead>
+<tbody id="tbody">
+</tbody>
+</table>
+
+<script>
+
+async function laadData(){
+
+const response = await fetch(
+'https://kaart.groningenbereikbaar.nl/api/layers/4.json'
+);
+
+const data = await response.json();
+
+const tbody =
+document.getElementById('tbody');
+
+tbody.innerHTML = '';
+
+data.features.forEach(feature => {
+
+let naam =
+feature.properties.title;
+
+let capaciteit = '-';
+let vrij = '-';
+
+feature.properties.meta.forEach(m => {
+
+if(m.key === 'parking-capacity')
+capaciteit = m.value;
+
+if(m.key === 'vacant-spaces')
+vrij = Number(m.value);
+
+});
+
+let kleur = '';
+
+if(vrij !== '-')
+{
+if(vrij < 50)
+kleur = 'red';
+else if(vrij < 200)
+kleur = 'orange';
+else
+kleur = 'green';
+}
+
+tbody.innerHTML += `
+<tr class="${kleur}">
+<td>${naam}</td>
+<td>${vrij}</td>
+<td>${capaciteit}</td>
+</tr>`;
+});
+
+document.getElementById('update')
+.innerText =
+new Date().toLocaleString('nl-NL');
+
+}
+
+laadData();
+
+setInterval(laadData,60000);
+
+</script>
+
+</body>
+</html>
