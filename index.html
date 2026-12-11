@@ -29,6 +29,12 @@ th, td {
 
 th {
     background: #f5f5f5;
+    text-align: left;
+}
+
+td:nth-child(2),
+td:nth-child(3) {
+    text-align: right;
 }
 
 .green {
@@ -43,7 +49,34 @@ th {
     background: #f8d7da;
 }
 
+.unknown {
+    background: #eeeeee;
+}
+
+.status {
+    font-size: 14px;
+    color: #555;
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 10px;
+    }
+
+    th, td {
+        padding: 7px;
+        font-size: 14px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+}
+
 </style>
+
 </head>
 
 <body>
@@ -53,6 +86,10 @@ th {
 <p>
 Laatste update:
 <span id="update">...</span>
+</p>
+
+<p class="status">
+Automatische verversing iedere 60 seconden
 </p>
 
 <h2>P+R-terreinen</h2>
@@ -65,7 +102,9 @@ Laatste update:
 <th>Capaciteit</th>
 </tr>
 </thead>
+
 <tbody id="prbody"></tbody>
+
 </table>
 
 <h2>Parkeergarages</h2>
@@ -78,29 +117,120 @@ Laatste update:
 <th>Capaciteit</th>
 </tr>
 </thead>
+
 <tbody id="garagebody"></tbody>
+
 </table>
 
 <script>
 
-// Kleur bepalen op basis van percentage vrije plaatsen
+// ========================================
+// VASTE CAPACITEITEN PARKEERGARAGES
+// ========================================
+
+// Deze capaciteiten zijn handmatig vastgelegd.
+// Bij een bekende capaciteit krijgt deze
+// voorrang op de capaciteit uit de API.
+
+const garageCapaciteiten = {
+
+    "UMCG Zuid": 1500,
+    "UMCG Noord": null,
+    "Martini Ziekenhuis": null,
+
+    "Westerhaven": 734,
+    "Forum": 382,
+    "Rademarkt": 360,
+    "Ossenmarkt": 320,
+    "Circus": 300,
+
+    "Oosterpoort": 258,
+    "Museum Centrum": 222,
+    "Bios": 90
+
+};
+
+
+// ========================================
+// GARAGENAAM NORMALISEREN
+// ========================================
+
+function normaliseerNaam(naam) {
+
+    return String(naam)
+        .toLowerCase()
+        .replace(/^groningen-/i, '')
+        .replace(/^garage /i, '')
+        .replace(/^parkeergarage /i, '')
+        .replace(/\s*\(groningen\)/i, '')
+        .replace(/[^a-z0-9]/g, '');
+
+}
+
+
+// ========================================
+// CAPACITEIT BEPALEN
+// ========================================
+
+function bepaalCapaciteit(naam, apiCapaciteit) {
+
+    const sleutel = normaliseerNaam(naam);
+
+    for (const [garage, capaciteit] of
+         Object.entries(garageCapaciteiten)) {
+
+        if (normaliseerNaam(garage) === sleutel) {
+
+            if (capaciteit !== null) {
+                return capaciteit;
+            }
+
+        }
+
+    }
+
+    const waarde = Number(apiCapaciteit);
+
+    if (
+        apiCapaciteit !== null &&
+        apiCapaciteit !== undefined &&
+        apiCapaciteit !== '' &&
+        apiCapaciteit !== '-' &&
+        Number.isFinite(waarde) &&
+        waarde > 0
+    ) {
+        return waarde;
+    }
+
+    return '-';
+
+}
+
+
+// ========================================
+// KLEUR OP BASIS VAN PERCENTAGE
+// ========================================
 
 function bepaalKleur(vrij, capaciteit) {
 
-    const vrijePlaatsen = Number(vrij);
-    const totaleCapaciteit = Number(capaciteit);
-
-    // Ontbrekende of ongeldige gegevens
     if (
         vrij === '-' ||
         capaciteit === '-' ||
         vrij === null ||
-        capaciteit === null ||
+        capaciteit === null
+    ) {
+        return 'unknown';
+    }
+
+    const vrijePlaatsen = Number(vrij);
+    const totaleCapaciteit = Number(capaciteit);
+
+    if (
         !Number.isFinite(vrijePlaatsen) ||
         !Number.isFinite(totaleCapaciteit) ||
         totaleCapaciteit <= 0
     ) {
-        return '';
+        return 'unknown';
     }
 
     const percentage =
@@ -115,155 +245,387 @@ function bepaalKleur(vrij, capaciteit) {
     }
 
     return 'green';
+
 }
 
 
-// Gegevens uit een parkeerlocatie halen
+// ========================================
+// API-METADATA UITLEZEN
+// ========================================
 
-function leesLocatie(feature) {
+function leesFeature(feature, type) {
 
     const naam = feature.properties.title;
 
-    let capaciteit = '-';
     let vrij = '-';
+    let capaciteit = '-';
 
-    const metadata = feature.properties.meta || [];
+    const metadata =
+        feature.properties.meta || [];
 
     metadata.forEach(m => {
 
-        if (m.key === 'parking-capacity') {
-            capaciteit = Number(m.value);
+        if (m.key === 'vacant-spaces') {
+
+            const waarde = Number(m.value);
+
+            if (
+                m.value !== '' &&
+                Number.isFinite(waarde) &&
+                waarde >= 0
+            ) {
+                vrij = waarde;
+            }
+
         }
 
-        if (m.key === 'vacant-spaces') {
-            vrij = Number(m.value);
+        if (m.key === 'parking-capacity') {
+
+            const waarde = Number(m.value);
+
+            if (
+                m.value !== '' &&
+                Number.isFinite(waarde) &&
+                waarde > 0
+            ) {
+                capaciteit = waarde;
+            }
+
         }
 
     });
 
+    if (type === 'Garage') {
+
+        capaciteit =
+            bepaalCapaciteit(naam, capaciteit);
+
+    }
+
     return {
         naam: naam,
-        capaciteit: capaciteit,
         vrij: vrij,
-        kleur: bepaalKleur(vrij, capaciteit)
+        capaciteit: capaciteit
     };
+
 }
 
 
-// Een tabel vullen
+// ========================================
+// TABELREGEL MAKEN
+// ========================================
 
-function vulTabel(features, tabelId, alleenMetData) {
+function maakRij(locatie) {
 
-    const tbody = document.getElementById(tabelId);
+    const rij = document.createElement('tr');
 
-    const fragment = document.createDocumentFragment();
+    rij.className = bepaalKleur(
+        locatie.vrij,
+        locatie.capaciteit
+    );
 
-    features.forEach(feature => {
+    const naamCel = document.createElement('td');
+    naamCel.textContent = locatie.naam;
 
-        const locatie = leesLocatie(feature);
+    const vrijCel = document.createElement('td');
 
-        // Garages zonder actuele telling overslaan
-        if (alleenMetData && locatie.vrij === '-') {
-            return;
-        }
-
-        const rij = document.createElement('tr');
-
-        if (locatie.kleur) {
-            rij.className = locatie.kleur;
-        }
-
-        const naamCel = document.createElement('td');
-        naamCel.textContent = locatie.naam;
-
-        const vrijCel = document.createElement('td');
+    if (locatie.vrij === '-') {
+        vrijCel.textContent = '-';
+    }
+    else {
         vrijCel.textContent = locatie.vrij;
+    }
 
-        const capaciteitCel = document.createElement('td');
-        capaciteitCel.textContent = locatie.capaciteit;
+    const capaciteitCel =
+        document.createElement('td');
 
-        rij.appendChild(naamCel);
-        rij.appendChild(vrijCel);
-        rij.appendChild(capaciteitCel);
+    capaciteitCel.textContent =
+        locatie.capaciteit;
 
-        fragment.appendChild(rij);
+    rij.appendChild(naamCel);
+    rij.appendChild(vrijCel);
+    rij.appendChild(capaciteitCel);
+
+    return rij;
+
+}
+
+
+// ========================================
+// TABEL VULLEN
+// ========================================
+
+function vulTabel(tabelId, locaties) {
+
+    const tbody =
+        document.getElementById(tabelId);
+
+    const fragment =
+        document.createDocumentFragment();
+
+    locaties.forEach(locatie => {
+
+        fragment.appendChild(
+            maakRij(locatie)
+        );
 
     });
 
     tbody.replaceChildren(fragment);
+
 }
 
 
-// Actuele gegevens ophalen
+// ========================================
+// JSON OPHALEN
+// ========================================
+
+async function haalJSON(url) {
+
+    const response = await fetch(
+        url,
+        { cache: 'no-store' }
+    );
+
+    if (!response.ok) {
+
+        throw new Error(
+            'HTTP-fout ' + response.status
+        );
+
+    }
+
+    return await response.json();
+
+}
+
+
+// ========================================
+// P+R'S OPHALEN
+// ========================================
+
+async function laadPR() {
+
+    const data = await haalJSON(
+        'https://kaart.groningenbereikbaar.nl/api/layers/4.json'
+    );
+
+    const locaties = [];
+
+    data.features.forEach(feature => {
+
+        const locatie =
+            leesFeature(feature, 'P+R');
+
+        // Gesloten P+R Hoofdstation uitsluiten
+
+        if (
+            normaliseerNaam(locatie.naam) ===
+            normaliseerNaam('P+R Hoofdstation')
+        ) {
+            return;
+        }
+
+        locaties.push(locatie);
+
+    });
+
+    vulTabel('prbody', locaties);
+
+}
+
+
+// ========================================
+// PARKEERGARAGES OPHALEN
+// ========================================
+
+async function laadGarages() {
+
+    const garages = new Map();
+
+    let apiGelukt = false;
+    let extraGelukt = false;
+
+    // ------------------------------------
+    // Groningen Bereikbaar
+    // ------------------------------------
+
+    try {
+
+        const data = await haalJSON(
+            'https://kaart.groningenbereikbaar.nl/api/layers/3.json'
+        );
+
+        data.features.forEach(feature => {
+
+            const locatie =
+                leesFeature(feature, 'Garage');
+
+            // P+R's niet in garagetabel
+
+            if (
+                locatie.naam.toLowerCase()
+                    .includes('p+r')
+            ) {
+                return;
+            }
+
+            // Alleen garages met actuele data
+
+            if (locatie.vrij === '-') {
+                return;
+            }
+
+            const sleutel =
+                normaliseerNaam(locatie.naam);
+
+            garages.set(sleutel, locatie);
+
+        });
+
+        apiGelukt = true;
+
+    }
+    catch (error) {
+
+        console.error(
+            'Fout Groningen Bereikbaar:',
+            error
+        );
+
+    }
+
+
+    // ------------------------------------
+    // Parkeren050
+    // ------------------------------------
+
+    try {
+
+        const data = await haalJSON(
+            'garages050.json'
+        );
+
+        const extraGarages =
+            Array.isArray(data)
+                ? data
+                : data.garages || [];
+
+        extraGarages.forEach(garage => {
+
+            const naam = garage.naam;
+
+            const sleutel =
+                normaliseerNaam(naam);
+
+            let vrij = '-';
+
+            if (
+                garage.vrij !== null &&
+                garage.vrij !== undefined &&
+                garage.vrij !== ''
+            ) {
+
+                const waarde =
+                    Number(garage.vrij);
+
+                if (
+                    Number.isFinite(waarde) &&
+                    waarde >= 0
+                ) {
+                    vrij = waarde;
+                }
+
+            }
+
+            // Alleen bekende of expliciet
+            // onbekende actuele standen tonen
+
+            const capaciteit =
+                bepaalCapaciteit(
+                    naam,
+                    garage.capaciteit
+                );
+
+            const locatie = {
+                naam: naam,
+                vrij: vrij,
+                capaciteit: capaciteit
+            };
+
+            // Bestaande locatie vervangen
+            // als Parkeren050 dezelfde garage bevat
+
+            if (
+                !garages.has(sleutel) ||
+                vrij !== '-'
+            ) {
+                garages.set(sleutel, locatie);
+            }
+
+        });
+
+        extraGelukt = true;
+
+    }
+    catch (error) {
+
+        console.error(
+            'Fout Parkeren050:',
+            error
+        );
+
+    }
+
+
+    if (!apiGelukt && !extraGelukt) {
+
+        throw new Error(
+            'Geen garagegegevens beschikbaar'
+        );
+
+    }
+
+    const locaties =
+        Array.from(garages.values());
+
+    vulTabel('garagebody', locaties);
+
+}
+
+
+// ========================================
+// ALLE DATA VERVERSEN
+// ========================================
 
 async function laadData() {
 
     const update =
         document.getElementById('update');
 
-    const bronnen = [
-        {
-            url: 'https://kaart.groningenbereikbaar.nl/api/layers/4.json',
-            tabel: 'prbody',
-            alleenMetData: false
-        },
-        {
-            url: 'https://kaart.groningenbereikbaar.nl/api/layers/3.json',
-            tabel: 'garagebody',
-            alleenMetData: true
-        }
-    ];
+    const resultaten =
+        await Promise.allSettled([
+            laadPR(),
+            laadGarages()
+        ]);
 
-    let succesvol = 0;
+    const fouten =
+        resultaten.filter(
+            resultaat =>
+                resultaat.status === 'rejected'
+        );
 
-    for (const bron of bronnen) {
-
-        try {
-
-            const response = await fetch(
-                bron.url,
-                { cache: 'no-store' }
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    'HTTP-fout: ' + response.status
-                );
-            }
-
-            const data = await response.json();
-
-            if (!Array.isArray(data.features)) {
-                throw new Error('Ongeldige parkeerdata');
-            }
-
-            vulTabel(
-                data.features,
-                bron.tabel,
-                bron.alleenMetData
-            );
-
-            succesvol++;
-
-        }
-        catch (error) {
-
-            console.error(
-                'Fout bij ophalen van ' + bron.tabel,
-                error
-            );
-
-        }
-
-    }
-
-    if (succesvol === bronnen.length) {
+    if (fouten.length === 0) {
 
         update.textContent =
             new Date().toLocaleString('nl-NL');
 
     }
     else {
+
+        fouten.forEach(fout => {
+            console.error(fout.reason);
+        });
 
         update.textContent =
             'Niet alle gegevens konden worden bijgewerkt';
@@ -273,14 +635,19 @@ async function laadData() {
 }
 
 
-// Direct starten
+// ========================================
+// STARTEN
+// ========================================
 
 laadData();
 
 
-// Iedere minuut opnieuw ophalen
+// Iedere 60 seconden verversen
 
-setInterval(laadData, 60000);
+setInterval(
+    laadData,
+    60000
+);
 
 </script>
 
