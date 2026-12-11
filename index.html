@@ -55,22 +55,41 @@ th,td{
 </tbody>
 </table>
 
+<h2>Parkeergarages</h2>
+
+<table>
+<thead>
+<tr>
+<th>Garage</th>
+<th>Vrije plaatsen</th>
+<th>Capaciteit</th>
+</tr>
+</thead>
+<tbody id="garagebody">
+</tbody>
+</table>
+    
 <script>
 
 async function laadData(){
 
-const response = await fetch(
+const prResponse = await fetch(
 'https://kaart.groningenbereikbaar.nl/api/layers/4.json'
 );
 
-const data = await response.json();
+const garageResponse = await fetch(
+'https://kaart.groningenbereikbaar.nl/api/layers/3.json'
+);
+
+const prData = await prResponse.json();
+const garageData = await garageResponse.json();
 
 const tbody =
 document.getElementById('tbody');
 
 tbody.innerHTML = '';
 
-data.features.forEach(feature => {
+prdata.features.forEach(feature => {
 
 let naam =
 feature.properties.title;
@@ -107,6 +126,7 @@ tbody.innerHTML += `
 <td>${capaciteit}</td>
 </tr>`;
 });
+
 
 document.getElementById('update')
 .innerText =
