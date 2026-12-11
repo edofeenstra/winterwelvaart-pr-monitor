@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html>
+
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>WinterWelVaart Parkeer Monitor</title>
 
 <style>
+
 body{
     font-family: Arial, sans-serif;
     max-width: 900px;
@@ -16,6 +19,7 @@ body{
 table{
     width:100%;
     border-collapse:collapse;
+    margin-bottom:30px;
 }
 
 th,td{
@@ -34,16 +38,24 @@ th,td{
 .red{
     background:#f8d7da;
 }
+
 </style>
+
 </head>
 
 <body>
 
 <h1>WinterWelVaart Parkeer Monitor</h1>
 
-<p>Laatst bijgewerkt: <span id="update">...</span></p>
+<p>
+Laatst bijgewerkt:
+<span id="update">...</span>
+</p>
+
+<h2>P+R-terreinen</h2>
 
 <table>
+
 <thead>
 <tr>
 <th>P+R</th>
@@ -51,13 +63,16 @@ th,td{
 <th>Capaciteit</th>
 </tr>
 </thead>
+
 <tbody id="tbody">
 </tbody>
+
 </table>
 
 <h2>Parkeergarages</h2>
 
 <table>
+
 <thead>
 <tr>
 <th>Garage</th>
@@ -65,80 +80,44 @@ th,td{
 <th>Capaciteit</th>
 </tr>
 </thead>
+
 <tbody id="garagebody">
 </tbody>
+
 </table>
-    
+
 <script>
 
 async function laadData(){
 
-const prResponse = await fetch(
-'https://kaart.groningenbereikbaar.nl/api/layers/4.json'
-);
+    const prResponse = await fetch(
+        'https://kaart.groningenbereikbaar.nl/api/layers/4.json'
+    );
 
-const garageResponse = await fetch(
-'https://kaart.groningenbereikbaar.nl/api/layers/3.json'
-);
+    const garageResponse = await fetch(
+        'https://kaart.groningenbereikbaar.nl/api/layers/3.json'
+    );
 
-const prData = await prResponse.json();
-const garageData = await garageResponse.json();
-console.log(garageData);
-const tbody =
-document.getElementById('tbody');
+    const prData = await prResponse.json();
+    const garageData = await garageResponse.json();
 
-tbody.innerHTML = '';
+    //
+    // P+R's
+    //
 
-prData.features.forEach(feature => {
+    const tbody =
+    document.getElementById('tbody');
 
-let naam =
-feature.properties.title;
+    tbody.innerHTML = '';
 
-let capaciteit = '-';
-let vrij = '-';
+    prData.features.forEach(feature => {
 
-feature.properties.meta.forEach(m => {
+        let naam =
+        feature.properties.title;
 
-if(m.key === 'parking-capacity')
-capaciteit = m.value;
+        let capaciteit = '-';
+        let vrij = '-';
 
-if(m.key === 'vacant-spaces')
-vrij = Number(m.value);
+        feature.properties.meta.forEach(m => {
 
-});
-
-let kleur = '';
-
-if(vrij !== '-')
-{
-if(vrij < 50)
-kleur = 'red';
-else if(vrij < 200)
-kleur = 'orange';
-else
-kleur = 'green';
-}
-
-tbody.innerHTML += `
-<tr class="${kleur}">
-<td>${naam}</td>
-<td>${vrij}</td>
-<td>${capaciteit}</td>
-</tr>`;
-});
-
-
-document.getElementById('update')
-.innerText =
-new Date().toLocaleString('nl-NL');
-
-}
-
-laadData();
-
-setInterval(laadData,60000);
-
-</script>
-
-</body>
-</html>
+            if(m.key === '
