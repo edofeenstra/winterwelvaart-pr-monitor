@@ -1,0 +1,25 @@
+{
+  "timestamp":"11-12-2026 15:45",
+  "locations":[
+    {
+      "name":"P+R Hoogkerk",
+      "free":250
+    },
+    {
+      "name":"P+R Haren",
+      "free":140
+    },
+    {
+      "name":"P+R Kardinge",
+      "free":75
+    },
+    {
+      "name":"P+R Reitdiep",
+      "free":35
+    },
+    {
+      "name":"P+R Meerstad",
+      "free":110
+    }
+  ]
+}
