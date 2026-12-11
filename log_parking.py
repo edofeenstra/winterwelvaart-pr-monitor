@@ -4,21 +4,28 @@ import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-URL = "https://kaart.groningenbereikbaar.nl/api/layers/4.json"
+SOURCES = [
+    {
+        "type": "P+R",
+        "url": "https://kaart.groningenbereikbaar.nl/api/layers/4.json"
+    },
+    {
+        "type": "Garage",
+        "url": "https://kaart.groningenbereikbaar.nl/api/layers/3.json"
+    }
+]
 
-data = json.loads(
-    urllib.request.urlopen(URL).read()
-)
-
-bestand = "historie.csv"
+BESTAND = "historie.csv"
 
 try:
-    open(bestand, "r", encoding="utf-8")
+    open(BESTAND, "r", encoding="utf-8")
 except FileNotFoundError:
-    with open(bestand, "w", newline="", encoding="utf-8") as f:
+    with open(BESTAND, "w", newline="", encoding="utf-8") as f:
         schrijver = csv.writer(f)
+
         schrijver.writerow([
             "timestamp",
+            "type",
             "naam",
             "vrije_plekken",
             "capaciteit"
@@ -28,29 +35,40 @@ tijdstip = datetime.now(
     ZoneInfo("Europe/Amsterdam")
 ).strftime("%Y-%m-%d %H:%M:%S")
 
-
-with open(bestand, "a", newline="", encoding="utf-8") as f:
+with open(BESTAND, "a", newline="", encoding="utf-8") as f:
 
     schrijver = csv.writer(f)
 
-    for feature in data["features"]:
+    for source in SOURCES:
 
-        naam = feature["properties"]["title"]
+        data = json.loads(
+            urllib.request.urlopen(
+                source["url"]
+            ).read()
+        )
 
-        vrij = ""
-        capaciteit = ""
+        for feature in data["features"]:
 
-        for meta in feature["properties"]["meta"]:
+            naam = feature["properties"]["title"]
 
-            if meta["key"] == "vacant-spaces":
-                vrij = meta["value"]
+            vrij = ""
+            capaciteit = ""
 
-            if meta["key"] == "parking-capacity":
-                capaciteit = meta["value"]
+            for meta in feature["properties"]["meta"]:
 
-        schrijver.writerow([
-            tijdstip,
-            naam,
-            vrij,
-            capaciteit
-        ])
+                if meta["key"] == "vacant-spaces":
+                    vrij = meta["value"]
+
+                if meta["key"] == "parking-capacity":
+                    capaciteit = meta["value"]
+
+            if vrij == "":
+                continue
+
+            schrijver.writerow([
+                tijdstip,
+                source["type"],
+                naam,
+                vrij,
+                capaciteit
+            ])
