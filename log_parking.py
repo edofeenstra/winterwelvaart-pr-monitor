@@ -2,6 +2,7 @@ import json
 import csv
 import urllib.request
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 URL = "https://kaart.groningenbereikbaar.nl/api/layers/4.json"
 
