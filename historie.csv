@@ -1,4 +1,4 @@
-timestamp,naam,vrije_plekken,capaciteit
+timestamp,type,naam,vrije_plekken,capaciteit
 2026-12-11 15:33:15,P+R Haren 1,83,320
 2026-12-11 15:33:15,P+R Haren 2,446,535
 2026-12-11 15:33:15,P+R Reitdiep,235,300
