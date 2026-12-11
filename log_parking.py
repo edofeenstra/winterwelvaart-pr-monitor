@@ -24,9 +24,10 @@ except FileNotFoundError:
             "capaciteit"
         ])
 
-tijdstip = datetime.now().strftime(
-    "%Y-%m-%d %H:%M:%S"
-)
+tijdstip = datetime.now(
+    ZoneInfo("Europe/Amsterdam")
+).strftime("%Y-%m-%d %H:%M:%S")
+
 
 with open(bestand, "a", newline="", encoding="utf-8") as f:
 
