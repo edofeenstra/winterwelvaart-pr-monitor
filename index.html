@@ -121,27 +121,22 @@
                         }
 
                     });
-let percentage = 100;
 
-if(capaciteit !== '-' && capaciteit > 0)
-{
-    percentage = (vrij / capaciteit) * 100;
-}
+                    let kleur = '';
 
-let kleur = '';
+                    if (vrij !== '-') {
 
-if(percentage < 20)
-{
-    kleur = 'red';
-}
-else if(percentage < 50)
-{
-    kleur = 'orange';
-}
-else
-{
-    kleur = 'green';
-}
+                        if (vrij < 50) {
+                            kleur = 'red';
+                        }
+                        else if (vrij < 200) {
+                            kleur = 'orange';
+                        }
+                        else {
+                            kleur = 'green';
+                        }
+                    }
+
                     prbody.innerHTML += `
                         <tr class="${kleur}">
                             <td>${naam}</td>
@@ -183,27 +178,18 @@ else
                         return;
                     }
 
-                   let percentage = 100;
+                    let kleur = '';
 
-if(capaciteit !== '-' && capaciteit > 0)
-{
-    percentage = (vrij / capaciteit) * 100;
-}
+                    if (vrij < 50) {
+                        kleur = 'red';
+                    }
+                    else if (vrij < 200) {
+                        kleur = 'orange';
+                    }
+                    else {
+                        kleur = 'green';
+                    }
 
-let kleur = '';
-
-if(percentage < 20)
-{
-    kleur = 'red';
-}
-else if(percentage < 50)
-{
-    kleur = 'orange';
-}
-else
-{
-    kleur = 'green';
-}
                     garagebody.innerHTML += `
                         <tr class="${kleur}">
                             <td>${naam}</td>
