@@ -34,15 +34,20 @@ CSV_KOLOMMEN = [
 GARAGE_CAPACITEITEN = {
     "UMCG Zuid": 1500,
     "UMCG Noord": None,
-    "Martini Ziekenhuis": None,
-    "Westerhaven": 734,
+    "Martini Ziekenhuis": 1200,
+    "Westerhaven": 724,
     "Forum": 382,
     "Rademarkt": 360,
     "Ossenmarkt": 320,
     "Circus": 300,
-    "Oosterpoort": 258,
+    "Oosterpoort": 113,
     "Museum Centrum": 222,
-    "Bios": 90
+    "Bios": 90,
+    "Boterdiep": 940,
+    "Damsterdiep": 508,
+    "Euroborg": 919,
+    "Martiniplaza": 600
+}
 }
 
 
