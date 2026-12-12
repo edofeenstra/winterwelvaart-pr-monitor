@@ -101,14 +101,7 @@ GARAGES_050 = [
     {
         "naam": "Circus",
         "pagina": "parkeergarage-circus"
-    },
-    {
-        "naam": "Euroborg",
-        "pagina": "parkeergarage-euroborg"
-    },
-    {
-        "naam": "Station Europapark",
-        "pagina": "parkeergarage-station-europapark"
+
     }
 ]
 
@@ -311,7 +304,12 @@ for bron in BRONNEN:
             properties = feature["properties"]
 
             naam = properties["title"]
-
+if bron["type"] == "Garage":
+    if (
+        "euroborg" in naam.lower()
+        or "europapark" in naam.lower()
+    ):
+        continue
             # Gesloten P+R Hoofdstation uitsluiten
 
             if (
