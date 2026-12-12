@@ -40,7 +40,7 @@ GARAGE_CAPACITEITEN = {
     "Rademarkt": 360,
     "Ossenmarkt": 320,
     "Circus": 300,
-    "Oosterpoort": 113,
+    "Oosterpoort": 258,
     "Museum Centrum": 222,
     "Bios": 90,
     "Boterdiep": 940,
