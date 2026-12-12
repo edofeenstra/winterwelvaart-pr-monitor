@@ -48,7 +48,6 @@ GARAGE_CAPACITEITEN = {
     "Euroborg": 919,
     "Martiniplaza": 600
 }
-}
 
 
 def bepaal_capaciteit(naam, standaard=None):
