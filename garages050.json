@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-12 17:58:59",
+  "timestamp": "2026-12-12 18:56:00",
   "garages": [
     {
       "naam": "Forum",
@@ -21,7 +21,7 @@
     },
     {
       "naam": "Circus",
-      "vrij": 95,
+      "vrij": 90,
       "capaciteit": 300,
       "status": "Beschikbaar"
     }
