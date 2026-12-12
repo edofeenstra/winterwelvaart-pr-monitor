@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-12 09:12:59",
+  "garages": [
+    {
+      "naam": "Forum",
+      "vrij": 229,
+      "capaciteit": 382,
+      "status": "Beschikbaar"
+    },
+    {
+      "naam": "Damsterdiep",
+      "vrij": 313,
+      "capaciteit": null,
+      "status": "Beschikbaar"
+    },
+    {
+      "naam": "Boterdiep",
+      "vrij": 381,
+      "capaciteit": null,
+      "status": "Beschikbaar"
+    },
+    {
+      "naam": "Circus",
+      "vrij": 149,
+      "capaciteit": 300,
+      "status": "Beschikbaar"
+    },
+    {
+      "naam": "Euroborg",
+      "vrij": null,
+      "capaciteit": null,
+      "status": "Onbekend"
+    },
+    {
+      "naam": "Station Europapark",
+      "vrij": 108,
+      "capaciteit": null,
+      "status": "Beschikbaar"
+    }
+  ]
+}
