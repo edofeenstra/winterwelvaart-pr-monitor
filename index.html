@@ -592,8 +592,14 @@ async function laadGarages() {
 
     }
 
-    const locaties =
-        Array.from(garages.values());
+    const locaties = Array.from(garages.values()).filter(
+    locatie => {
+        const naam = locatie.naam.toLowerCase();
+
+        return !naam.includes('euroborg') &&
+               !naam.includes('europapark');
+    }
+);
 
     vulTabel('garagebody', locaties);
 
