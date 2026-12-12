@@ -301,16 +301,17 @@ for bron in BRONNEN:
         for feature in data["features"]:
 
             properties = feature["properties"]
-
             naam = properties["title"]
-if bron["type"] == "Garage":
-    if (
-        "euroborg" in naam.lower()
-        or "europapark" in naam.lower()
-    ):
-        continue
-            # Gesloten P+R Hoofdstation uitsluiten
 
+            # Euroborg en Europapark uitsluiten
+            if bron["type"] == "Garage":
+                if (
+                    "euroborg" in naam.lower()
+                    or "europapark" in naam.lower()
+                ):
+                    continue
+
+            # Gesloten P+R Hoofdstation uitsluiten
             if (
                 "hoofdstation" in naam.lower()
                 and "p+r" in naam.lower()
@@ -320,9 +321,7 @@ if bron["type"] == "Garage":
             vrij = None
             capaciteit = None
 
-            for meta in properties.get(
-                "meta", []
-            ):
+            for meta in properties.get("meta", []):
 
                 if meta["key"] == "vacant-spaces":
 
